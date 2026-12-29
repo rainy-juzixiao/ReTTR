@@ -81,7 +81,7 @@ namespace rettr::implements {
     private:
         void apply_(enum_value_tag<EnumType> &&tag) {
             data_->names.emplace_back(tag.name);
-            data_->values.emplace_back(any{tag.value});
+            data_->values.emplace_back(std::in_place_type<EnumType>, tag.value);
         }
 
         void apply_(metadata_tag &&meta) {

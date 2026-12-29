@@ -133,4 +133,9 @@ TEST_CASE("property - class function - function pointer", "[property]") {
     any::reference var = prop.value(obj);
     REQUIRE(var.is<func_ptr>() == true);
     CHECK(var.as<func_ptr>() == cb);
+
+    any callback = cb;
+    auto dereferenced = *callback;
+    REQUIRE(dereferenced.is<func_ptr>());
+    CHECK(dereferenced.as<func_ptr>() == cb);
 }

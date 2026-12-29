@@ -141,7 +141,11 @@ namespace rettr::implements {
             return false;
         }
         std::lock_guard<std::mutex> lock(mutex_);
-        auto it = type_id_to_type_.find(dtor->destructed_type().type_data_->type_info);
+        const auto declaring = dtor->destructed_type();
+        if (declaring.empty()) {
+            return false;
+        }
+        auto it = type_id_to_type_.find(declaring.type_data_->type_info);
         if (it == type_id_to_type_.end()) {
             return false;
         }

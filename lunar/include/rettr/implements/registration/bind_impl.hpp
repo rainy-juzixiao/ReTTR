@@ -26,7 +26,7 @@
 #include <rettr/moon/enumeration.hpp>
 #include <rettr/registration.hpp>
 
-#include "rettr/implements/type/type_register_private.hpp"
+#include <rettr/implements/type/type_register_private.hpp>
 
 #if RETTR_HAS_CXX26 && RETTR_HAS_CXX26_STATIC_REFLECTION
 #include <rettr/implements/annotations/scan_metadata.hpp>
@@ -93,33 +93,21 @@ namespace rettr {
             reg_exec_(std::move(reg_exec)) {
             reg_exec_->add_registration_func(static_cast<const void *>(this));
 #if RETTR_HAS_CXX26 && RETTR_HAS_CXX26_STATIC_REFLECTION
-            static constexpr std::size_t args_hash =
-                rettr::annotations::implements::eval_for_constructor_args_hash<ConstructorArgs...>; {
-                std::vector<metadata_item> inject_metadatas;
-                std::vector<std::string_view> names;
-                const auto e = implements::entity::constructor_entites_v<Clazz>;
-                const auto p = args_hash;
-                for (const auto &entry: e) {
-                    if (args_hash == entry.param_hash && entry.category ==
-                        implements::entity::constructor_category::native_ctor) {
-                        for (const auto &item: std::span{entry.metadatas.start, entry.metadatas.count}) {
-                            inject_metadatas.emplace_back(implements::internal_construct_tag, item.key_storage(),
-                                                          item.value_storage());
-                        }
-                        for (const auto &name: std::span{entry.parameter_names.start, entry.parameter_names.count}) {
-                            names.emplace_back(name);
-                        }
-                        break;
-                    }
-                }
+            constexpr auto entry = implements::entity::find_native_constructor<Clazz, ConstructorArgs...>();
+            std::vector<metadata_item> inject_metadatas;
+            std::vector<std::string_view> names;
 
-                implements::constructor_bind<Clazz, ConstructorArgs...>::apply_metadatas(std::move(inject_metadatas));
-                if constexpr (sizeof...(ConstructorArgs) != 0) {
-                    if (!names.empty()) {
-                        implements::constructor_bind<Clazz, ConstructorArgs
-                                                     ...>::apply_parameter_names(std::move(names));
-                    }
-                }
+            for (const auto &item: std::span{entry.metadatas.start, entry.metadatas.count}) {
+                inject_metadatas.emplace_back(implements::internal_construct_tag, item.key_storage(), item.value_storage());
+            }
+
+            for (const auto &name: std::span{entry.parameter_names.start, entry.parameter_names.count}) {
+                names.emplace_back(name);
+            }
+
+            implements::constructor_bind<Clazz, ConstructorArgs...>::apply_metadatas(std::move(inject_metadatas));
+            if (names.size() == sizeof...(ConstructorArgs)) {
+                implements::constructor_bind<Clazz, ConstructorArgs...>::apply_parameter_names(std::move(names));
             }
 #endif
         }
@@ -152,7 +140,7 @@ namespace rettr {
             registration::class_<
                 Clazz>(reg_exec),
             implements::constructor_func_bind<Fx>{
-                [this](constructor ctor) {
+                [this](rettr::constructor ctor) {
                     reg_exec_->add_registration_func(this, [c = std::move(ctor)]() mutable {
                         implements::store_item<Clazz>(std::move(c));
                     });
@@ -162,31 +150,21 @@ namespace rettr {
             reg_exec_(std::move(reg_exec)) {
             reg_exec_->add_registration_func(static_cast<const void *>(this));
 #if RETTR_HAS_CXX26 && RETTR_HAS_CXX26_STATIC_REFLECTION
-            static constexpr std::size_t args_hash = rettr::annotations::implements::eval_for_constructor_func_args_hash
-                <Fx>; {
-                std::vector<metadata_item> inject_metadatas;
-                std::vector<std::string_view> names;
+            const auto entry = implements::entity::find_constructor_func<Clazz>(func);
+            std::vector<metadata_item> inject_metadatas;
+            std::vector<std::string_view> names;
 
-                for (const auto &entry: implements::entity::constructor_entites_v<Clazz>) {
-                    if (args_hash == entry.param_hash && entry.category ==
-                        implements::entity::constructor_category::ctor_func) {
-                        for (const auto &item: std::span{entry.metadatas.start, entry.metadatas.count}) {
-                            inject_metadatas.emplace_back(implements::internal_construct_tag, item.key_storage(),
-                                                          item.value_storage());
-                        }
-                        for (const auto &name: std::span{entry.parameter_names.start, entry.parameter_names.count}) {
-                            names.emplace_back(name);
-                        }
-                        break;
-                    }
-                }
+            for (const auto &item: std::span{entry.metadatas.start, entry.metadatas.count}) {
+                inject_metadatas.emplace_back(implements::internal_construct_tag, item.key_storage(), item.value_storage());
+            }
 
-                implements::constructor_func_bind<Fx>::apply_metadatas(std::move(inject_metadatas));
-                if constexpr (function_traits<Fx>::arity != 0) {
-                    if (!names.empty()) {
-                        implements::constructor_func_bind<Fx>::apply_parameter_names(std::move(names));
-                    }
-                }
+            for (const auto &name: std::span{entry.parameter_names.start, entry.parameter_names.count}) {
+                names.emplace_back(name);
+            }
+
+            implements::constructor_func_bind<Fx>::apply_metadatas(std::move(inject_metadatas));
+            if (names.size() == function_traits<Fx>::arity) {
+                implements::constructor_func_bind<Fx>::apply_parameter_names(std::move(names));
             }
 #endif
         }
@@ -547,7 +525,8 @@ namespace rettr {
                 }
             },
             reg_exec_(std::move(reg_exec)) {
-            std::ignore = type::from<EnumType>(); // 确保被注册
+            std::ignore = type::from<EnumType>();
+            std::ignore = type::from<std::underlying_type_t<EnumType>>(); // 确保被注册
             reg_exec_->add_registration_func(static_cast<const void *>(this));
 #if RETTR_HAS_CXX26 && RETTR_HAS_CXX26_STATIC_REFLECTION
             static constexpr auto metadata = rettr::annotations::implements::scan_enumerator_metadata<^^EnumType>();
@@ -569,7 +548,7 @@ namespace rettr {
                 std::vector<any> values;
 
                 for (const auto &entry: enums) {
-                    values.emplace_back(entry.first);
+                    values.emplace_back(std::in_place_type<EnumType>, entry.first);
                     names.emplace_back(entry.second);
                 }
 
@@ -617,7 +596,7 @@ namespace rettr::implements {
         std::vector<std::meta::info> ctors;
 
         for (const auto item: vec) {
-            if (std::meta::is_constructor(item)) {
+            if (std::meta::is_constructor(item) && !std::meta::is_deleted(item)) {
                 switch (level) {
                     case access_levels::public_access:
                         if (std::meta::is_public(item)) {
@@ -654,12 +633,11 @@ namespace rettr::implements {
         template for (constexpr auto item: vec) {
             if constexpr (is_function(item) && !is_constructor(item) && !is_destructor(item) && !
                           is_operator_function(item)) {
-                if constexpr (annotations::make_member_anno(item).template has<
-                    annotations::mark_as_constructor_func_t>()) {
+                if constexpr (annotations::make_member_anno(item).template has<annotations::mark_as_constructor_func_t>()) {
+                    static_assert(std::meta::is_static_member(item),
+                                  "A constructor factory must be callable without an instance.");
                     static_assert(remove_cvref(return_type_of(item)) == ^^Clazz,
-                                  "You mark this constructor func, but, the return type is not This type itself!");
-                }
-                if (remove_cvref(return_type_of(item)) == ^^Clazz) {
+                                  "A constructor factory must return the registered type.");
                     switch (level) {
                         case access_levels::public_access:
                             if (std::meta::is_public(item)) {

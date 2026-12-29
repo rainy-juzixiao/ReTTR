@@ -858,7 +858,11 @@ namespace rettr::implements {
                     bool is_const = std::get<0>(*res);
                     auto &value = (*std::get<1>(*res)).template as<Ty>();
                     any *recv = std::get<2>(*res);
-                    if (is_const) {
+                    if constexpr (std::is_pointer_v<remove_cvref_t> &&
+                                  std::is_function_v<std::remove_pointer_t<remove_cvref_t>>) {
+                        // any stores function references as their decayed pointer values.
+                        recv->template emplace<remove_cvref_t>(value);
+                    } else if (is_const) {
                         if constexpr (has_operator_deref_v<std::add_const_t<Ty> >) {
                             recv->template emplace<decltype(*value)>(*value);
                         }

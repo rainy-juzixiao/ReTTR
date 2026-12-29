@@ -16,6 +16,21 @@
 #include <rettr/typeinfo.hpp>
 
 namespace rettr::implements {
+    type_info_map_t &get_type_info_map() {
+        static type_info_map_t instance;
+        return instance;
+    }
+
+    direct_bases_map_t &get_direct_bases_map() {
+        static direct_bases_map_t instance;
+        return instance;
+    }
+
+    upcast_closure_map_t &get_upcast_closure_map() {
+        static upcast_closure_map_t instance;
+        return instance;
+    }
+
     class dynamic_converter_registry::impl {
     public:
         void register_converter(const class typeinfo &to_type, const converter_fn fn) {

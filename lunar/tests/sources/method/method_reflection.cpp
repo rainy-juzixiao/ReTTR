@@ -353,7 +353,7 @@ TEST_CASE("Test method", "[method]") {
     REQUIRE(t_meth.method("method_default") == t_meth.method("method_default"));
     REQUIRE(t_meth.method("method_default") != t_meth.method("method_4"));
 
-    std::ignore = t_meth.destroy(as_object_view(inst));
+    REQUIRE_FALSE(t_meth.destroy(as_object_view(inst)));
     REQUIRE(inst.has_value());
 }
 

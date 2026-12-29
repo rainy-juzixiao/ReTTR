@@ -43,7 +43,7 @@ namespace rettr {
         shared_object(const std::shared_ptr<impl> &impl, const rettr::type &type) noexcept;
     };
 
-    class weak_object {
+    class RETTR_API weak_object {
     public:
         weak_object() noexcept = default;
 

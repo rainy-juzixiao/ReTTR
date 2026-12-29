@@ -29,6 +29,9 @@ namespace rettr {
     }
 
     rettr::type constructor::declaring_type() const noexcept {
-        return rettr::type::from_typeid(function::which_belongs().remove_cvref());
+        if (empty()) {
+            return {};
+        }
+        return rettr::type::from_typeid(return_type().remove_cvref());
     }
 }

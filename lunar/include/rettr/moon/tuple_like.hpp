@@ -336,9 +336,9 @@ namespace rettr::implements {
                 [&]() consteval {
                     template for (constexpr auto m: unchecked_all_member_array<Ty>) {
                         if (static_cast<void *>(std::addressof(fake.[:m:])) == static_cast<void const *>(std::get<Idx>(tp))) {
-                            try_apply_rename<m>(array[Idx]);
-                            try_apply_name_style<Ty, m>(array[Idx]);
-                            try_apply_prefix_and_suffix_tag<Ty, m>(array[Idx]);
+                            rettr::moon::implements::try_apply_rename<m>(array[Idx]);
+                            rettr::moon::implements::try_apply_name_style<Ty, m>(array[Idx]);
+                            rettr::moon::implements::try_apply_prefix_and_suffix_tag<Ty, m>(array[Idx]);
                             break;
                         }
                     }
@@ -402,7 +402,7 @@ namespace rettr {
                 constexpr auto tp = struct_to_tuple<type>();
 #if RETTR_USING_MSVC
                 [&array, &tp]<std::size_t... I>(std::index_sequence<I...>) mutable {
-                    ((array[I] = foundation::ctti::variable_name<implements::wrap(std::get<I>(tp))>()), ...);
+                    ((array[I] = rettr::variable_name<implements::wrap(std::get<I>(tp))>()), ...);
                 }(std::make_index_sequence<member_count_v<Ty>>{});
 #else
                 [&array, &tp]<std::size_t... I>(std::index_sequence<I...>) mutable {
@@ -419,7 +419,7 @@ namespace rettr {
                 std::array<std::string_view, tuple_size> array{};
 #if RETTR_USING_MSVC
                 [&array, &tp]<std::size_t... I>(std::index_sequence<I...>) mutable {
-                    ((array[I] = foundation::ctti::variable_name<implements::wrap(std::get<I>(tp))>()), ...);
+                    ((array[I] = rettr::variable_name<implements::wrap(std::get<I>(tp))>()), ...);
                 }(std::make_index_sequence<tuple_size>{});
 #else
                 [&array, &tp]<std::size_t... I>(std::index_sequence<I...>) mutable {
@@ -679,7 +679,7 @@ struct rettr::reflectet_for_type<ArrayTemplate<Ty, N>, std::enable_if_t<std::is_
         static constexpr inline std::size_t count = RETTR_ARG_COUNT(__VA_ARGS__);                                                     \
                                                                                                                                       \
         static constexpr auto make() noexcept {                                                                                       \
-            auto &obj = std::get_fake_object<STRUCT>();                                                                               \
+            auto &obj = rettr::helper::get_fake_object<STRUCT>();                                                                               \
             return std::make_tuple(RETTR_FE_FOR_EACH(RETTR_PTR_EACH, obj, __VA_ARGS__));                                              \
         }                                                                                                                             \
                                                                                                                                       \
@@ -699,7 +699,7 @@ struct rettr::reflectet_for_type<ArrayTemplate<Ty, N>, std::enable_if_t<std::is_
         static constexpr inline std::size_t count = 0;                                                                                \
                                                                                                                                       \
         static constexpr auto make() noexcept {                                                                                       \
-            auto &obj = std::get_fake_object<STRUCT>();                                                                               \
+            auto &obj = rettr::helper::get_fake_object<STRUCT>();                                                                               \
             return std::make_tuple();                                                                                                 \
         }                                                                                                                             \
                                                                                                                                       \
@@ -728,7 +728,7 @@ struct rettr::reflectet_for_type<ArrayTemplate<Ty, N>, std::enable_if_t<std::is_
                                                                                                                                       \
         static constexpr auto make() noexcept {                                                                                       \
             using Ty = TYPE;                                                                                                          \
-            auto &obj = std::get_fake_object<Ty>();                                                                                   \
+            auto &obj = rettr::helper::get_fake_object<Ty>();                                                                                   \
             constexpr auto ptrs = implements::get_private_ptrs_helper<TYPE>::value;                                                   \
             return std::apply([&](auto... ptr) { return std::make_tuple(std::addressof(obj.*ptr)...); }, ptrs);                       \
         }                                                                                                                             \

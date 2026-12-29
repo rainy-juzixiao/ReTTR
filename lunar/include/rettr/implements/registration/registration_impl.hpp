@@ -34,6 +34,12 @@ namespace rettr {
         implements::base_classes<Clazz>::ensure_types_is_register();
         auto t = type::from<Clazz>();
         implements::type_register::custom_name(t, name);
+
+        if constexpr (std::is_class_v<Clazz> && std::is_destructible_v<Clazz>) {
+            if (t.destructor().empty()) {
+                implements::get_registration_manager().add_item(destructor::make<Clazz>());
+            }
+        }
     }
 
     template <typename Clazz>
@@ -130,7 +136,7 @@ namespace rettr {
 
     template <typename Clazz>
     template <typename AccLevel, typename Tp>
-    registration::bind<implements::clazz_, Clazz, implements::registration_auto_scan_for_data_members, AccLevel> registration::class_<
+    registration::bind<implements::clazz_, Clazz, implements::registration_auto_scan_for_constructors, AccLevel> registration::class_<
         Clazz>::make_constructor_available(AccLevel) {
         return {create_if_empty(reg_exec)};
     }

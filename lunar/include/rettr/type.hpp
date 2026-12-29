@@ -43,7 +43,7 @@ namespace rettr::implements::type_private {
     RETTR_LOCAL_API RETTR_INLINE type create_type(type_data<Type> *) noexcept;
 
     template <typename Type>
-    RETTR_API Type invalid_type() noexcept;
+    Type invalid_type() noexcept;
 
     template <typename Ty, typename Type>
     RETTR_LOCAL_API std::unique_ptr<type_data<Type>> make_type_data();
@@ -175,6 +175,8 @@ namespace rettr {
 
         RETTR_NODISCARD rettr::destructor destructor() const noexcept;
 
+        // Ends an explicitly managed object lifetime without deallocating storage.
+        // Use the matching owner reset for owning any/object/shared_object values.
         RETTR_NODISCARD bool destroy(const object_view &obj) const noexcept;
 
         RETTR_NODISCARD const rettr::property &property(std::string_view name) const noexcept;

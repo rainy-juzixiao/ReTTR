@@ -152,4 +152,27 @@ TEST_CASE("any - container - iterate with post-increment", "[any]") {
     CHECK((*it).as<std::string>() == "b");
 }
 
+TEST_CASE("any - container - iterator copy, move and empty assignment", "[any]") {
+    any values = std::vector<int>{10, 20, 30};
+    auto first = values.begin();
+    auto copy = first;
+    auto moved = std::move(copy);
 
+    CHECK(copy.empty());
+    CHECK_FALSE(moved.empty());
+    CHECK((*moved).as<int>() == 10);
+    ++moved;
+    CHECK((*moved).as<int>() == 20);
+    CHECK((*first).as<int>() == 10);
+
+    any::iterator empty;
+    moved = empty;
+    CHECK(moved.empty());
+    CHECK(moved == empty);
+
+    moved = first;
+    CHECK_FALSE(moved.empty());
+    CHECK((*moved).as<int>() == 10);
+    moved = std::move(empty);
+    CHECK(moved.empty());
+}

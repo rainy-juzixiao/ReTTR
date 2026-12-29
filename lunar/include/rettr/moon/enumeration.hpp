@@ -201,22 +201,13 @@ namespace rettr::implements {
 namespace rettr::implements {
     template <typename Ty, std::size_t Size>
     RETTR_CONSTEVAL rettr_fn enum_get_member_names_compositor(std::array<std::string_view, Size> &array) noexcept -> void {
-        using namespace std::meta;
-
-        [&]<std::size_t... Idx>(std::index_sequence<Idx...>) consteval {
-            (
-                [&]() consteval {
-                    template for (constexpr auto m: all_enum_array<Ty>) {
-                        if ([:m:] == [:enum_arrays<Ty>[Idx]:]) {
-                            rettr::moon::implements::try_apply_rename<m>(array[Idx]);
-                            rettr::moon::implements::try_apply_name_style<Ty, m>(array[Idx]);
-                            rettr::moon::implements::try_apply_prefix_and_suffix_tag<Ty, m>(array[Idx]);
-                            break;
-                        }
-                    }
-                }(),
-                ...);
-        }(std::make_index_sequence<Size>{});
+        std::size_t idx = 0;
+        template for (constexpr auto member: enum_arrays<Ty>) {
+            rettr::moon::implements::try_apply_rename<member>(array[idx]);
+            rettr::moon::implements::try_apply_name_style<Ty, member>(array[idx]);
+            rettr::moon::implements::try_apply_prefix_and_suffix_tag<Ty, member>(array[idx]);
+            ++idx;
+        }
     }
 }
 

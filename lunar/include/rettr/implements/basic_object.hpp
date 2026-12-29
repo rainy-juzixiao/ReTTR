@@ -19,6 +19,12 @@
 #include <rettr/implements/functor_syntax_support.hpp>
 #include <rettr/type.hpp>
 
+#if RETTR_USING_MSVC
+#define RETTR_BASIC_OBJECT_API
+#else
+#define RETTR_BASIC_OBJECT_API RETTR_API
+#endif
+
 namespace rettr {
     class weak_object;
     class shared_object;
@@ -35,36 +41,36 @@ namespace rettr::implements {
 
         basic_object() = default;
 
-        basic_object(internal_construct_tag_t, any object, const type &type_data) noexcept;
+        RETTR_BASIC_OBJECT_API basic_object(internal_construct_tag_t, any object, const type &type_data) noexcept;
 
-        basic_object(const basic_object &right);
-        basic_object(basic_object &&right) noexcept;
+        RETTR_BASIC_OBJECT_API basic_object(const basic_object &right);
+        RETTR_BASIC_OBJECT_API basic_object(basic_object &&right) noexcept;
 
-        basic_object &operator=(const basic_object &right);
-        basic_object &operator=(basic_object &&right) noexcept;
+        RETTR_BASIC_OBJECT_API basic_object &operator=(const basic_object &right);
+        RETTR_BASIC_OBJECT_API basic_object &operator=(basic_object &&right) noexcept;
 
-        RETTR_NODISCARD bool has_value() const noexcept;
+        RETTR_NODISCARD RETTR_BASIC_OBJECT_API bool has_value() const noexcept;
 
-        RETTR_NODISCARD const rettr::typeinfo &type() const noexcept;
+        RETTR_NODISCARD RETTR_BASIC_OBJECT_API const rettr::typeinfo &type() const noexcept;
 
-        RETTR_NODISCARD const rettr::type info() const noexcept;
+        RETTR_NODISCARD RETTR_BASIC_OBJECT_API const rettr::type info() const noexcept;
 
-        RETTR_NODISCARD const void *target_as_void_ptr() const noexcept;
+        RETTR_NODISCARD RETTR_BASIC_OBJECT_API const void *target_as_void_ptr() const noexcept;
 
-        void reset() const noexcept;
+        RETTR_BASIC_OBJECT_API void reset() const noexcept;
 
-        void swap(basic_object &right) noexcept;
+        RETTR_BASIC_OBJECT_API void swap(basic_object &right) noexcept;
 
         template <typename Type>
         bool is() {
             return is(rettr_typeid(helper::remove_cvref_t<Type>));
         }
 
-        bool is(const rettr::typeinfo &type);
-        bool is(const rettr::type &type);
+        RETTR_BASIC_OBJECT_API bool is(const rettr::typeinfo &type);
+        RETTR_BASIC_OBJECT_API bool is(const rettr::type &type);
 
-        operator object_view() noexcept;
-        operator object_view() const noexcept;
+        RETTR_BASIC_OBJECT_API operator object_view() noexcept;
+        RETTR_BASIC_OBJECT_API operator object_view() const noexcept;
 
         template <typename... Args>
         any invoke(std::string_view name, Args &&...args) const {
@@ -101,15 +107,15 @@ namespace rettr::implements {
             return invalid_functor;
         }
 
-        RETTR_NODISCARD any &target() noexcept;
+        RETTR_NODISCARD RETTR_BASIC_OBJECT_API any &target() noexcept;
 
-        RETTR_NODISCARD const any &target() const noexcept;
+        RETTR_NODISCARD RETTR_BASIC_OBJECT_API const any &target() const noexcept;
 
-        RETTR_NODISCARD const rettr::property &property(std::string_view name) const noexcept;
+        RETTR_NODISCARD RETTR_BASIC_OBJECT_API const rettr::property &property(std::string_view name) const noexcept;
 
-        RETTR_NODISCARD array_range<rettr::property> properties() const noexcept;
+        RETTR_NODISCARD RETTR_BASIC_OBJECT_API array_range<rettr::property> properties() const noexcept;
 
-        RETTR_NODISCARD array_range<rettr::property> properties(filter_items filter) const noexcept;
+        RETTR_NODISCARD RETTR_BASIC_OBJECT_API array_range<rettr::property> properties(filter_items filter) const noexcept;
 
         RETTR_NODISCARD const rettr::method &method(std::string_view name) const noexcept {
             return type_data_.method(name);

@@ -20,7 +20,7 @@
 
 namespace rettr::implements {
     struct destructor_vtable {
-        bool (*invoke)(void *ptr) noexcept;
+        bool (*invoke)(void *ptr, bool is_pointer) noexcept;
 
         const class typeinfo &(*destructed_type)() noexcept;
 
@@ -29,17 +29,35 @@ namespace rettr::implements {
 
     template <typename Ty>
     struct destructor_vtable_impl {
-        static bool invoke(void *ptr) noexcept {
-            static_cast<Ty *>(ptr)->~Ty();
-            return true;
+        static rettr_fn invoke(void *ptr, bool is_pointer) noexcept -> bool {
+            if (!ptr) {
+                return false;
+            }
+
+            auto *target = is_pointer ? *static_cast<Ty *const *>(ptr) : static_cast<Ty *>(ptr);
+            if (!target) {
+                return false;
+            }
+
+            try {
+                target->~Ty();
+                return true;
+            } catch (...) {
+                return false;
+            }
         }
 
         static const class typeinfo &destructed_type() noexcept {
             return typeinfo::of<Ty>();
         }
 
-        static bool is_valid(const class typeinfo &t) noexcept {
-            return t.remove_cvref() == typeinfo::create<Ty>() || t.remove_cvref() == typeinfo::create<Ty *>();
+        static rettr_fn is_valid(const class typeinfo &t) noexcept -> bool {
+            if (t.has_traits(traits::is_volatile) || (!t.is_pointer() && t.has_traits(traits::is_const))) {
+                return false;
+            }
+
+            const auto normalized = t.remove_reference().remove_cv();
+            return normalized == typeinfo::create<Ty>() || normalized == typeinfo::create<Ty *>();
         }
 
         static constexpr destructor_vtable vtable{&invoke, &destructed_type, &is_valid};
@@ -56,14 +74,14 @@ namespace rettr {
             return destructor{&implements::destructor_vtable_impl<Ty>::vtable};
         }
 
-        bool invoke(object_view obj) const noexcept {
-            if (!empty()) {
+        // Only manually managed object lifetimes may be ended through this interface.
+        // Views of objects held by an owning any/object/shared_object are rejected.
+        rettr_fn invoke(object_view obj) const noexcept -> bool {
+            if (empty() || !obj.valid() || obj.lifetime_managed_ || !vtable_->is_valid(obj.type())) {
                 return false;
             }
-            if (!vtable_->is_valid(obj.type())) {
-                return false;
-            }
-            return vtable_->invoke(obj.target_as_void_ptr());
+
+            return vtable_->invoke(obj.target_as_void_ptr(), obj.type().is_pointer());
         }
 
         rettr::type declaring_type() const noexcept;
@@ -75,7 +93,7 @@ namespace rettr {
         }
 
         explicit operator bool() const noexcept {
-            return empty();
+            return !empty();
         }
 
         bool operator==(const destructor &right) const noexcept {

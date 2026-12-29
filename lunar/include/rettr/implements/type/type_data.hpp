@@ -50,7 +50,7 @@ namespace rettr::implements::type_private {
         std::vector<method> methods;
         std::vector<constructor> ctors;
         std::vector<Type> template_arguments_types;
-        destructor dtor{destructor::make<struct invalid_type_t>()};
+        destructor dtor{};
         derived_func<Type> derived_info_func;
     };
 

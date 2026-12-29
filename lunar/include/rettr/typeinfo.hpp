@@ -23,6 +23,7 @@
 #include <rettr/core/template_traits.hpp>
 #include <rettr/enum_flags.hpp>
 
+#include <algorithm>
 #include <array>
 #include <queue>
 #include <string_view>
@@ -460,7 +461,7 @@ namespace rettr::implements {
         if (last_colon == std::string_view::npos) {
             last_colon = 0;
         }
-        auto last_sep = (core::max) ({last_dot, last_arrow, last_colon});
+        auto last_sep = (std::max) ({last_dot, last_arrow, last_colon});
         if (last_sep != 0) {
             auto sep_len = (last_sep == last_arrow || last_sep == last_colon) ? 2 : 1;
             return content.substr(last_sep + sep_len);
@@ -1100,23 +1101,14 @@ namespace rettr::implements {
 
     using type_info_map_t = std::unordered_map<std::size_t, type_upcast_info>;
 
-    RETTR_INLINE type_info_map_t &get_type_info_map() {
-        static type_info_map_t instance;
-        return instance;
-    }
+    RETTR_API type_info_map_t &get_type_info_map();
 
     using direct_bases_map_t = std::unordered_map<std::size_t, std::vector<std::pair<std::size_t, converter_func>>>;
     using upcast_closure_map_t = std::unordered_map<conversion_key, converter_func, conversion_key_hash>;
 
-    RETTR_INLINE direct_bases_map_t &get_direct_bases_map() {
-        static direct_bases_map_t instance;
-        return instance;
-    }
+    RETTR_API direct_bases_map_t &get_direct_bases_map();
 
-    RETTR_INLINE upcast_closure_map_t &get_upcast_closure_map() {
-        static upcast_closure_map_t instance;
-        return instance;
-    }
+    RETTR_API upcast_closure_map_t &get_upcast_closure_map();
 
     RETTR_INLINE void register_direct_base(const std::size_t derived, const std::size_t base, converter_func fn) {
         auto &direct = get_direct_bases_map();

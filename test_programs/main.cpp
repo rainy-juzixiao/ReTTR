@@ -1,7 +1,7 @@
 #if RETTR_HAS_CXX26_STATIC_REFLECTION
 
 #include <rettr/registration>
-#include <print>
+#include <iostream>
 
 struct MyBase {
     int hello() {
@@ -40,7 +40,7 @@ struct MyStruct : public MyBase, private MyBase1 {
     }
 
     [[= rettr::annotations::mark_as_constructor_func]]
-    MyStruct create_my_structure(std::string) {
+    static MyStruct create_my_structure(std::string) {
         return {};
     }
 
@@ -63,50 +63,50 @@ RETTR_REGISTRATION {
 
 void visit(rettr::type t) {
     if (t.is_enumeration()) {
-        std::println("type: {}", t.name());
+        std::cout << "type: " << t.name() << '\n';
 
         for (const auto &enumerator_name: t.enumeration().names()) {
-            std::println("enumerator: {}", enumerator_name);
+            std::cout << "enumerator: " << enumerator_name << '\n';
         }
     } else {
         std::cout << "type: " << t.name() << '\n';
         for (const auto &constructor: t.constructors()) {
-            std::println("ctor: ");
-            std::print("\t");
+            std::cout << "ctor: \n";
+            std::cout << '\t';
             if (constructor.parameter_count() == 0) {
-                std::println("default constructor");
+                std::cout << "default constructor\n";
             }
             for (const auto &parameter: constructor.parameter_infos()) {
-                std::println("{}: {}", parameter.name(), parameter.type().name());
+                std::cout << parameter.name() << ": " << parameter.type().name() << '\n';
             }
         }
 
         for (const auto &m: t.methods()) {
-            std::println("method: {} -> {}", m.name(), rettr::type::from_typeid(m.return_type()).name());
+            std::cout << "method: " << m.name() << " -> " << rettr::type::from_typeid(m.return_type()).name() << '\n';
             for (const auto &param: m.parameter_infos()) {
-                std::println("\tparam {}: {} {}", param.index(), param.type().name(), param.name());
+                std::cout << "\tparam " << param.index() << ": " << param.type().name() << " " << param.name() << '\n';
             }
             for (const auto &metadata: m.metadatas()) {
-                std::println("\tmetadata {} -> {}", metadata.key(), metadata.value());
+                std::cout << "\tmetadata " << metadata.key() << " -> " << metadata.value() << '\n';
             }
         }
 
         for (const auto &prop: t.properties()) {
-            std::println("property: {} : {}", prop.name(), rettr::type::from_typeid(prop.property_type()).name());
+            std::cout << "property: " << prop.name() << " : " << rettr::type::from_typeid(prop.property_type()).name() << '\n';
             for (const auto &metadata: prop.metadatas()) {
-                std::println("\tmetadata {} -> {}", metadata.key(), metadata.value());
+                std::cout << "\tmetadata " << metadata.key() << " -> " << metadata.value() << '\n';
             }
         }
 
         for (const auto &base: t.base_classes()) {
-            std::println("base: {}", base.name());
+            std::cout << "base: " << base.name() << '\n';
         }
 
         for (const auto &derived: t.derived_classes()) {
-            std::println("derived: {}", derived.name());
+            std::cout << "derived: " << derived.name() << '\n';
         }
     }
-    std::println();
+    std::cout << '\n';
 }
 
 int main() {

@@ -123,8 +123,7 @@ namespace rettr {
             return false;
         }
         const auto &dtor = type_data_->my_class_data.dtor;
-        std::ignore = dtor.invoke(obj);
-        return true;
+        return dtor.invoke(obj);
     }
 
     const rettr::property &type::property(std::string_view name) const noexcept {

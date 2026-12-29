@@ -322,8 +322,8 @@ namespace rettr {
     class RETTR_API object_view {
     public:
         template<typename Ty>
-        using enable_if_t = std::enable_if_t<!std::is_same_v<Ty, object_view> && !std::is_same_v<Ty,
-                                                 non_exists_instance_t> && !std::is_same_v<Ty, any>, int>;
+        using enable_if_t = std::enable_if_t<!helper::is_any_of_v<std::decay_t<Ty>, object_view,
+                                                 non_exists_instance_t, any, object, shared_object>, int>;
 
         object_view() = default;
 
@@ -331,26 +331,21 @@ namespace rettr {
 
         object_view &operator=(std::nullptr_t) = delete;
 
-        template<typename Ty, enable_if_t<Ty> = 0, typename Type = type>
+        template<typename Ty, enable_if_t<Ty> = 0>
         object_view(Ty &object) noexcept : // NOLINT
             object_{const_cast<void *>(static_cast<const void *>(std::addressof(object)))}, ctti_{rettr_typeid(Ty)} {
         }
 
         template<typename Ty,
-            std::enable_if_t<!std::is_same_v<std::decay_t<Ty>, object_view> &&
-                             !std::is_same_v<std::decay_t<Ty>, non_exists_instance_t> &&
-                             !std::is_same_v<std::decay_t<Ty>, any> &&
-                             std::is_rvalue_reference_v<Ty
-                                 &&> &&
-                             !std::is_lvalue_reference_v<Ty>,
-                int> = 0,
-            typename Type = type>
+            enable_if_t<Ty> = 0,
+            std::enable_if_t<std::is_rvalue_reference_v<Ty &&> && !std::is_lvalue_reference_v<Ty>, int> = 0>
         object_view(Ty &&object) : // NOLINT
             object_{const_cast<void *>(static_cast<const void *>(std::addressof(object)))}, ctti_{rettr_typeid(Ty &&)} {
         }
 
         template<typename Any, std::enable_if_t<std::is_same_v<std::decay_t<Any>, any>, int> = 0>
-        object_view(Any &&any) noexcept : object_(const_cast<void*>(any.target_as_void_ptr())), ctti_(any.type()) {
+        object_view(Any &&any) noexcept : object_(const_cast<void *>(any.target_as_void_ptr())), ctti_(any.type()),
+                                          lifetime_managed_(any.has_ownership() && !any.type().is_pointer()) {
         }
 
         object_view(void *const object, const typeinfo &ctti) noexcept : object_{object}, ctti_{ctti} {
@@ -369,7 +364,7 @@ namespace rettr {
         }
 
         object_view(object_view &&right) noexcept : object_(right.object_), ctti_(right.ctti_),
-                                                    object_holder_(right.object_holder_), impl_(right.impl_) {
+                                                    object_holder_(right.object_holder_), impl_(right.impl_), lifetime_managed_(right.lifetime_managed_) {
             if (right.object_ == &right.object_holder_) {
                 object_ = &object_holder_;
             }
@@ -383,11 +378,12 @@ namespace rettr {
                 object_ = &object_holder_;
             }
             impl_ = right.impl_;
+            lifetime_managed_ = right.lifetime_managed_;
             return *this;
         }
 
         object_view(const object_view &right) : object_(right.object_), ctti_(right.ctti_),
-                                                object_holder_(right.object_holder_), impl_(right.impl_) {
+                                                object_holder_(right.object_holder_), impl_(right.impl_), lifetime_managed_(right.lifetime_managed_) {
             if (right.object_ == &right.object_holder_) {
                 object_ = &object_holder_;
             }
@@ -401,6 +397,7 @@ namespace rettr {
                 object_ = &object_holder_;
             }
             impl_ = right.impl_;
+            lifetime_managed_ = right.lifetime_managed_;
             return *this;
         }
 
@@ -533,11 +530,14 @@ namespace rettr {
         typeinfo ctti_{rettr_typeid(void)};
         void *object_holder_{};
         mutable void *impl_{};
+        bool lifetime_managed_{false};
+
+        friend class destructor;
     };
 
     template<typename Any, std::enable_if_t<std::is_same_v<helper::remove_cvref_t<Any>, any>, int> = 0>
     RETTR_INLINE object_view as_object_view(Any &&any) {
-        return object_view{const_cast<void *>(any.target_as_void_ptr()), any.type()};
+        return object_view{std::forward<Any>(any)};
     }
 
     template<typename Any, std::enable_if_t<std::is_same_v<helper::remove_cvref_t<Any>, typename any::reference>, int> =

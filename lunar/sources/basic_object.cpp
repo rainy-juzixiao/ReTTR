@@ -67,12 +67,18 @@ namespace rettr::implements { // common part
 
     template <bool Shared>
     basic_object<Shared>::operator object_view() noexcept {
-        return object_view{const_cast<void* const>(target_as_void_ptr()), type()};
+        if (!has_value()) {
+            return {};
+        }
+        return as_object_view(target());
     }
 
     template <bool Shared>
     basic_object<Shared>::operator object_view() const noexcept {
-        return object_view{const_cast<void* const>(target_as_void_ptr()), type()};
+        if (!has_value()) {
+            return {};
+        }
+        return as_object_view(target());
     }
 
     template <bool Shared>
@@ -87,7 +93,7 @@ namespace rettr::implements { // common part
 
     template <bool Shared>
     array_range<rettr::property> basic_object<Shared>::properties(filter_items filter) const noexcept {
-        return type_data_.properties();
+        return type_data_.properties(filter);
     }
 
     template <bool Shared>
@@ -112,24 +118,24 @@ namespace rettr::implements { // common part
 
 namespace rettr::implements { // shared_object part
     template <>
-    basic_object<true>::basic_object(internal_construct_tag_t, any object, const rettr::type &type_data) noexcept :
+    RETTR_BASIC_OBJECT_API basic_object<true>::basic_object(internal_construct_tag_t, any object, const rettr::type &type_data) noexcept :
         type_data_(type_data), pimpl(std::make_shared<impl>(impl{std::move(object)})) {
     }
 
     template <>
-    basic_object<true>::basic_object(const basic_object &right) : type_data_(right.type_data_) {
+    RETTR_BASIC_OBJECT_API basic_object<true>::basic_object(const basic_object &right) : type_data_(right.type_data_) {
         if (right.pimpl) {
             pimpl = right.pimpl;
         }
     }
 
     template <>
-    basic_object<true>::basic_object(basic_object &&right) noexcept :
+    RETTR_BASIC_OBJECT_API basic_object<true>::basic_object(basic_object &&right) noexcept :
         type_data_(std::move(right.type_data_)), pimpl(std::move(right.pimpl)) {
     }
 
     template <>
-    basic_object<true> &basic_object<true>::operator=(const basic_object &right) {
+    RETTR_BASIC_OBJECT_API basic_object<true> &basic_object<true>::operator=(const basic_object &right) {
         if (this != &right) {
             type_data_ = right.type_data_;
             if (right.pimpl) {
@@ -142,7 +148,7 @@ namespace rettr::implements { // shared_object part
     }
 
     template <>
-    basic_object<true> &basic_object<true>::operator=(basic_object &&right) noexcept {
+    RETTR_BASIC_OBJECT_API basic_object<true> &basic_object<true>::operator=(basic_object &&right) noexcept {
         if (this != &right) {
             type_data_ = std::move(right.type_data_);
             pimpl = std::move(right.pimpl);
@@ -153,24 +159,24 @@ namespace rettr::implements { // shared_object part
 
 namespace rettr::implements { // owned object part
     template <>
-    basic_object<false>::basic_object(internal_construct_tag_t, any object, const rettr::type &type_data) noexcept :
+    RETTR_BASIC_OBJECT_API basic_object<false>::basic_object(internal_construct_tag_t, any object, const rettr::type &type_data) noexcept :
         type_data_(type_data), pimpl(std::make_unique<impl>(impl{std::move(object)})) {
     }
 
     template <>
-    basic_object<false>::basic_object(const basic_object &right) : type_data_(right.type_data_) {
+    RETTR_BASIC_OBJECT_API basic_object<false>::basic_object(const basic_object &right) : type_data_(right.type_data_) {
         if (right.pimpl) {
             pimpl = std::make_unique<impl>(*right.pimpl);
         }
     }
 
     template <>
-    basic_object<false>::basic_object(basic_object &&right) noexcept :
+    RETTR_BASIC_OBJECT_API basic_object<false>::basic_object(basic_object &&right) noexcept :
         type_data_(std::move(right.type_data_)), pimpl(std::move(right.pimpl)) {
     }
 
     template <>
-    basic_object<false> &basic_object<false>::operator=(const basic_object &right) {
+    RETTR_BASIC_OBJECT_API basic_object<false> &basic_object<false>::operator=(const basic_object &right) {
         if (this != &right) {
             type_data_ = right.type_data_;
             if (right.pimpl) {
@@ -183,7 +189,7 @@ namespace rettr::implements { // owned object part
     }
 
     template <>
-    basic_object<false> &basic_object<false>::operator=(basic_object &&right) noexcept {
+    RETTR_BASIC_OBJECT_API basic_object<false> &basic_object<false>::operator=(basic_object &&right) noexcept {
         if (this != &right) {
             type_data_ = std::move(right.type_data_);
             pimpl = std::move(right.pimpl);
@@ -193,6 +199,11 @@ namespace rettr::implements { // owned object part
 }
 
 namespace rettr::implements {
+#if RETTR_USING_MSVC
+    template class RETTR_API basic_object<true>;
+    template class RETTR_API basic_object<false>;
+#else
     template class basic_object<true>;
     template class basic_object<false>;
+#endif
 }

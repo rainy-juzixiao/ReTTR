@@ -157,11 +157,14 @@ namespace rettr::implements {
         }
 
         friend bool operator==(const any_iterator_impl &left, const any_iterator_impl &right) {
+            if (!left.proxy || !right.proxy) {
+                return left.proxy == right.proxy;
+            }
             return left.proxy->compare_equal(right.proxy);
         }
 
         friend bool operator!=(const any_iterator_impl &left, const any_iterator_impl &right) {
-            return !left.proxy->compare_equal(right.proxy);
+            return !(left == right);
         }
 
         friend bool operator<(const any_iterator_impl &left, const any_iterator_impl &right) {
@@ -181,7 +184,7 @@ namespace rettr::implements {
         }
 
         RETTR_NODISCARD bool empty() const noexcept {
-            return static_cast<bool>(proxy);
+            return proxy == nullptr;
         }
 
         void copy_from_other(const any_iterator_impl &right) {
@@ -191,19 +194,24 @@ namespace rettr::implements {
             if (proxy) {
                 proxy->destruct(is_local());
             }
-            proxy = right.proxy->construct_from_this(this->buffer);
+            proxy = right.proxy ? right.proxy->construct_from_this(this->buffer) : nullptr;
         }
 
         void move_from_other(any_iterator_impl &&right) {
-            if (this == std::addressof(right) || !right.proxy) {
+            if (this == std::addressof(right)) {
                 return;
             }
             if (proxy) {
                 // 防止内存泄漏
                 proxy->destruct(is_local());
+                proxy = nullptr;
+            }
+            if (!right.proxy) {
+                return;
             }
             if (right.is_local()) {
                 proxy = right.proxy->construct_from_this(this->buffer);
+                right.proxy->destruct(true);
                 right.proxy = nullptr;
             } else {
                 proxy = std::exchange(right.proxy, nullptr);
@@ -300,9 +308,8 @@ namespace rettr::implements {
 
         void destruct(const bool is_local) override {
             if (is_local) {
-                std::destroy_at(&iter);
+                this->~any_proxy_iterator();
             } else {
-                std::destroy_at(&iter);
                 delete this;
             }
         }
@@ -467,9 +474,8 @@ namespace rettr::implements {
 
         void destruct(const bool is_local) override {
             if (is_local) {
-                std::destroy_at(&iter);
+                this->~const_any_proxy_iterator();
             } else {
-                std::destroy_at(&iter);
                 delete this;
             }
         }

@@ -2,6 +2,10 @@ rettr_load_flodar_files("." ".cpp" RETTR_UNIT_TEST_LIST)
 
 add_executable(rettr-unit-test-program ${RETTR_UNIT_TEST_LIST})
 
+if (MINGW)
+    target_compile_options(rettr-unit-test-program PRIVATE -Wa,-mbig-obj)
+endif ()
+
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/third_party/catch2/extras)
 
 include(Catch)

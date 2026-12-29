@@ -27,17 +27,22 @@ namespace rettr::implements::entity {
     template <std::meta::info Type>
     constexpr auto property_members = [] {
         using namespace std::meta;
-        auto nonstatic_data_members = nonstatic_data_members_of(Type, access_context::unchecked());
-        auto static_data_members = static_data_members_of(Type, access_context::unchecked());
+        auto nonstatic_data_members = nonstatic_data_members_of(Type, access_context::current());
+        auto static_data_members = static_data_members_of(Type, access_context::current());
 
         std::vector<info> members;
 
         for (const auto &item: nonstatic_data_members) {
-            members.emplace_back(item);
+            if (has_identifier(item) && !is_bit_field(item)) {
+                members.emplace_back(item);
+            }
         }
 
+
         for (const auto &item: static_data_members) {
-            members.emplace_back(item);
+            if (has_identifier(item)) {
+                members.emplace_back(item);
+            }
         }
 
         return std::define_static_array(members);
