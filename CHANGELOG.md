@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/rainy-juzixiao/ReTTR/compare/v1.4.0...v1.4.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* complete reflection and runtime support across MSVC and GCC ([1e1bc38](https://github.com/rainy-juzixiao/ReTTR/commit/1e1bc38a4df35018574a8808f901d1a7de732c60))
+
 ## [1.4.0](https://github.com/rainy-juzixiao/ReTTR/compare/v1.3.1...v1.4.0) (2026-07-20)
 
 
